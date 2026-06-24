@@ -1,4 +1,4 @@
-# kimi_music_player
+# my_music_player
 
 A new Flutter project.
 
