@@ -17,6 +17,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final songs = ref.watch(allSongsProvider);
+    final recentlyPlayed = ref.watch(recentlyPlayedProvider);
     final dynamicTheme = ref.watch(dynamicThemeProvider);
 
     return Scaffold(
@@ -44,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
             child: _buildSectionLabel('Recently Played', dynamicTheme),
           ),
           SliverToBoxAdapter(
-            child: _buildHorizontalCarousel(songs, dynamicTheme, ref),
+            child: _buildHorizontalCarousel(recentlyPlayed, dynamicTheme, ref),
           ),
 
           // All Songs header

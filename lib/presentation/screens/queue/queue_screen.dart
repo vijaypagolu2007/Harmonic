@@ -89,7 +89,13 @@ class _QueueContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final songCount = queue.value?.length ?? 0;
+    final songs = queue.value ?? [];
+    final idx = currentIndex.value ?? -1;
+
+    // Split queue into: current song + up-next songs
+    final currentSong = (idx >= 0 && idx < songs.length) ? songs[idx] : null;
+    final upNext = songs.where((s) => songs.indexOf(s) > idx).toList();
+    final upNextStartIndex = idx + 1;
 
     return Column(
       mainAxisSize: fullPage ? MainAxisSize.max : MainAxisSize.min,
@@ -113,7 +119,7 @@ class _QueueContent extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Up Next',
+                'Queue',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: dynamicTheme.textPrimary,
                       fontWeight: FontWeight.w700,
@@ -121,7 +127,7 @@ class _QueueContent extends ConsumerWidget {
                     ),
               ),
               Text(
-                '$songCount songs',
+                '${songs.length} songs',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: dynamicTheme.textSecondary,
                     ),
@@ -130,8 +136,111 @@ class _QueueContent extends ConsumerWidget {
           ),
         ),
 
+        // Now Playing card (always shown at top)
+        if (currentSong != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: dynamicTheme.accent.withValues(alpha: 0.15),
+                border: Border.all(
+                  color: dynamicTheme.accent.withValues(alpha: 0.4),
+                  width: 1,
+                ),
+              ),
+              child: ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                leading: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SongArtwork(
+                        artwork: currentSong.artwork,
+                        songTitle: currentSong.displayTitle,
+                        size: 48,
+                        borderRadius: 8,
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: Colors.black.withValues(alpha: 0.35),
+                        ),
+                        child: const Icon(Icons.graphic_eq_rounded,
+                            color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+                title: Text(
+                  currentSong.displayTitle,
+                  style: TextStyle(
+                    color: dynamicTheme.accent,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Row(
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: dynamicTheme.accent.withValues(alpha: 0.25),
+                      ),
+                      child: Text(
+                        'NOW PLAYING',
+                        style: TextStyle(
+                          color: dynamicTheme.accent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        currentSong.displayArtist,
+                        style: TextStyle(
+                            color: dynamicTheme.textSecondary, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // "Up Next" divider
+          if (upNext.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+              child: Row(
+                children: [
+                  Text(
+                    'Up Next',
+                    style: TextStyle(
+                      color: dynamicTheme.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+
         // Empty state
-        if (songCount == 0)
+        if (songs.isEmpty)
           Expanded(
             child: Center(
               child: Column(
@@ -163,13 +272,13 @@ class _QueueContent extends ConsumerWidget {
               ),
             ),
           )
-        else
+        else if (upNext.isNotEmpty)
           Flexible(
             child: ReorderableListView.builder(
               shrinkWrap: !fullPage,
               padding: EdgeInsets.only(
-                  bottom: fullPage ? 160 : 16), // space for mini player
-              itemCount: songCount,
+                  bottom: fullPage ? 160 : 16),
+              itemCount: upNext.length,
               proxyDecorator: (child, index, animation) {
                 return Material(
                   type: MaterialType.transparency,
@@ -177,28 +286,24 @@ class _QueueContent extends ConsumerWidget {
                 );
               },
               onReorder: (oldIndex, newIndex) {
-                // Let the handler figure out the index adjustment to keep it simple!
-                // Wait, moveQueueItem already adjusts newIndex internally if we pass the original ones?
-                // Actually flutter ReorderableListView passes newIndex which is shifted if dragging downwards.
-                // We shouldn't adjust it twice. We will pass it exactly as is to moveQueueItem which we updated to NOT do newIndex-- if we do it here. 
-                // Wait, if I do newIndex-- inside moveQueueItem, I shouldn't do it here. Or if I do it here, remove it from moveQueueItem!
-                // Since moveQueueItem does `if(newIndex > oldIndex) newIndex--;` I can just pass the raw parameters!
+                // Translate upNext-relative indices to global queue indices
+                final globalOld = upNextStartIndex + oldIndex;
+                final globalNew = upNextStartIndex + newIndex;
                 final handler = ref.read(audioHandlerProvider);
-                handler?.moveQueueItem(oldIndex, newIndex);
+                handler?.moveQueueItem(globalOld, globalNew);
               },
               itemBuilder: (context, index) {
-                final song = queue.value?[index];
-                if (song == null) return const SizedBox.shrink(key: Key('empty'));
-                final isCurrent = index == (currentIndex.value ?? -1);
+                final song = upNext[index];
+                final globalIndex = upNextStartIndex + index;
                 return _QueueTile(
                   key: ValueKey(song.id),
                   song: song,
-                  index: index,
-                  isCurrent: isCurrent,
+                  index: globalIndex,
+                  isCurrent: false,
                   theme: dynamicTheme,
                   onTap: () {
                     final handler = ref.read(audioHandlerProvider);
-                    handler?.skipToQueueItem(index);
+                    handler?.skipToQueueItem(globalIndex);
                   },
                 );
               },

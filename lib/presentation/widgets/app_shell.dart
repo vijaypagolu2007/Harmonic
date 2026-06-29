@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/providers/audio_provider.dart';
+import '../../domain/providers/music_provider.dart';
 import '../../domain/providers/theme_provider.dart';
+import '../../domain/entities/song.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/library/library_screen.dart';
 import '../screens/search/search_screen.dart';
@@ -30,6 +32,16 @@ class AppShell extends ConsumerWidget {
     final currentSong = ref.watch(currentSongProvider);
     final dynamicTheme = ref.watch(dynamicThemeProvider);
     final hasSong = currentSong.value != null;
+
+    // Track recently played history
+    ref.listen<AsyncValue<Song?>>(currentSongProvider, (previous, next) {
+      if (next.hasValue && next.value != null) {
+        // Only track if song actually changed
+        if (previous?.value?.id != next.value!.id) {
+          ref.read(recentlyPlayedProvider.notifier).addSong(next.value!);
+        }
+      }
+    });
 
     return Scaffold(
       // Transparent so the gradient background layer shows through glass

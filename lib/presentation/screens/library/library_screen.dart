@@ -98,6 +98,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   Widget _buildPlaylistsTab(AsyncValue<List<Playlist>> playlistsAsync, DynamicTheme theme) {
+    final hasSong = ref.watch(currentSongProvider).value != null;
+    // navBar(72) + miniPlayer(72 when visible) + margin(16)
+    final fabBottom = hasSong ? 72.0 + 72.0 + 16.0 : 72.0 + 16.0;
+
     return Stack(
       children: [
         playlistsAsync.when(
@@ -113,7 +117,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             }
             return GridView.builder(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 180),
+              padding: EdgeInsets.fromLTRB(16, 20, 16, fabBottom + 80),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 16,
@@ -170,7 +174,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           error: (e, _) => Center(child: Text('Error: $e', style: const TextStyle(color: Colors.white))),
         ),
         Positioned(
-          bottom: 120, // above mini player
+          bottom: fabBottom,
           right: 24,
           child: FloatingActionButton(
             backgroundColor: theme.accent,

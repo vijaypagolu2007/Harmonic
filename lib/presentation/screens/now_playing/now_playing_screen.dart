@@ -11,6 +11,7 @@ import '../../../domain/entities/song.dart';
 import '../../../domain/entities/playback_state.dart';
 import '../../../domain/providers/audio_provider.dart';
 import '../../../domain/providers/music_provider.dart';
+import '../../../domain/providers/sleep_timer_provider.dart';
 import '../../../domain/providers/theme_provider.dart';
 import '../../widgets/liquid_glass/liquid_glass_container.dart';
 import '../../widgets/liquid_glass/liquid_glass_button.dart';
@@ -433,6 +434,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
   Widget _buildSecondaryControls(PlaybackStateEntity? state) {
     final isShuffled = state?.isShuffled ?? false;
     final repeatMode = state?.repeatMode ?? 0;
+    final sleepTimer = ref.watch(sleepTimerProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -470,6 +472,26 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                   color: _silverDim, size: 22),
               onPressed: _showLyricsSheet,
             ),
+            // Sleep Timer
+            IconButton(
+              tooltip: sleepTimer.isActive ? 'Sleep Timer active' : 'Sleep Timer',
+              icon: sleepTimer.isActive
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bedtime_rounded,
+                            color: Colors.white, size: 18),
+                        Text(
+                          _formatRemaining(sleepTimer.remaining),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 8),
+                        ),
+                      ],
+                    )
+                  : const Icon(Icons.bedtime_outlined,
+                      color: _silverDim, size: 22),
+              onPressed: () => _showSleepTimerDialog(sleepTimer),
+            ),
             // Repeat
             IconButton(
               icon: Icon(
@@ -479,6 +501,70 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
               ),
               onPressed: () => _cycleRepeat(repeatMode),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatRemaining(Duration? d) {
+    if (d == null) return '';
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  void _showSleepTimerDialog(SleepTimerState timerState) {
+    final options = const [15, 30, 45, 60];
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.black87,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Sleep Timer',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (timerState.isActive) ...[
+              Text(
+                'Pausing in ${_formatRemaining(timerState.remaining)}',
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    ref.read(sleepTimerProvider.notifier).cancel();
+                    Navigator.pop(ctx);
+                  },
+                  icon: const Icon(Icons.cancel_outlined, color: Colors.redAccent),
+                  label: const Text('Cancel Timer',
+                      style: TextStyle(color: Colors.redAccent)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.redAccent),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+            ] else ...
+              options.map(
+                (min) => SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () {
+                      ref
+                          .read(sleepTimerProvider.notifier)
+                          .start(Duration(minutes: min));
+                      Navigator.pop(ctx);
+                    },
+                    child: Text('$min minutes',
+                        style: const TextStyle(color: Colors.white, fontSize: 16)),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/repositories/music_repository.dart';
 import '../entities/song.dart';
 import '../providers/audio_provider.dart';
@@ -25,7 +26,55 @@ final songsByArtistProvider = FutureProvider.family<List<Song>, String>((ref, ar
   return await repo.getSongsByArtist(artist);
 });
 
-final recentlyPlayedProvider = StateProvider<List<Song>>((ref) => []);
+class RecentlyPlayedNotifier extends StateNotifier<AsyncValue<List<Song>>> {
+  RecentlyPlayedNotifier(this.ref) : super(const AsyncValue.loading()) {
+    _load();
+  }
+
+  final Ref ref;
+  static const _key = 'recently_played_ids';
+  List<String> _historyIds = [];
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _historyIds = prefs.getStringList(_key) ?? [];
+    _updateState();
+  }
+
+  void _updateState() {
+    final songsAsync = ref.read(allSongsProvider);
+    songsAsync.whenData((songs) {
+      if (songs.isEmpty) {
+        state = const AsyncValue.data([]);
+        return;
+      }
+      final songMap = {for (var song in songs) song.id: song};
+      final loadedSongs = _historyIds.map((id) => songMap[id]).whereType<Song>().toList();
+      state = AsyncValue.data(loadedSongs);
+    });
+  }
+
+  Future<void> addSong(Song song) async {
+    _historyIds.remove(song.id);
+    _historyIds.insert(0, song.id);
+    if (_historyIds.length > 50) {
+      _historyIds.removeLast();
+    }
+    _updateState();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, _historyIds);
+  }
+}
+
+final recentlyPlayedProvider = StateNotifierProvider<RecentlyPlayedNotifier, AsyncValue<List<Song>>>((ref) {
+  // Listen to allSongsProvider so we update state when songs load
+  ref.listen<AsyncValue<List<Song>>>(allSongsProvider, (prev, next) {
+    ref.read(recentlyPlayedProvider.notifier)._updateState();
+  });
+  return RecentlyPlayedNotifier(ref);
+});
+
 final mostPlayedProvider = StateProvider<List<Song>>((ref) => []);
 final favoritesProvider = StateProvider<List<Song>>((ref) => []);
 
