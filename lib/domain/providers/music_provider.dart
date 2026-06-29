@@ -29,6 +29,10 @@ final songsByArtistProvider = FutureProvider.family<List<Song>, String>((ref, ar
 class RecentlyPlayedNotifier extends StateNotifier<AsyncValue<List<Song>>> {
   RecentlyPlayedNotifier(this.ref) : super(const AsyncValue.loading()) {
     _load();
+    // Re-resolve history IDs whenever the song library finishes loading
+    ref.listen<AsyncValue<List<Song>>>(allSongsProvider, (_, next) {
+      if (next.hasValue) _updateState();
+    });
   }
 
   final Ref ref;
@@ -48,18 +52,16 @@ class RecentlyPlayedNotifier extends StateNotifier<AsyncValue<List<Song>>> {
         state = const AsyncValue.data([]);
         return;
       }
-      final songMap = {for (var song in songs) song.id: song};
-      final loadedSongs = _historyIds.map((id) => songMap[id]).whereType<Song>().toList();
-      state = AsyncValue.data(loadedSongs);
+      final songMap = {for (final song in songs) song.id: song};
+      final loaded = _historyIds.map((id) => songMap[id]).whereType<Song>().toList();
+      state = AsyncValue.data(loaded);
     });
   }
 
   Future<void> addSong(Song song) async {
     _historyIds.remove(song.id);
     _historyIds.insert(0, song.id);
-    if (_historyIds.length > 50) {
-      _historyIds.removeLast();
-    }
+    if (_historyIds.length > 50) _historyIds.removeLast();
     _updateState();
 
     final prefs = await SharedPreferences.getInstance();
@@ -67,13 +69,10 @@ class RecentlyPlayedNotifier extends StateNotifier<AsyncValue<List<Song>>> {
   }
 }
 
-final recentlyPlayedProvider = StateNotifierProvider<RecentlyPlayedNotifier, AsyncValue<List<Song>>>((ref) {
-  // Listen to allSongsProvider so we update state when songs load
-  ref.listen<AsyncValue<List<Song>>>(allSongsProvider, (prev, next) {
-    ref.read(recentlyPlayedProvider.notifier)._updateState();
-  });
-  return RecentlyPlayedNotifier(ref);
-});
+final recentlyPlayedProvider =
+    StateNotifierProvider<RecentlyPlayedNotifier, AsyncValue<List<Song>>>(
+  (ref) => RecentlyPlayedNotifier(ref),
+);
 
 final mostPlayedProvider = StateProvider<List<Song>>((ref) => []);
 final favoritesProvider = StateProvider<List<Song>>((ref) => []);
