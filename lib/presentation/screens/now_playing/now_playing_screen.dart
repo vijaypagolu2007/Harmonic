@@ -473,24 +473,44 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
               onPressed: _showLyricsSheet,
             ),
             // Sleep Timer
-            IconButton(
-              tooltip: sleepTimer.isActive ? 'Sleep Timer active' : 'Sleep Timer',
-              icon: sleepTimer.isActive
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.bedtime_rounded,
-                            color: Colors.white, size: 18),
-                        Text(
-                          _formatRemaining(sleepTimer.remaining),
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 8),
+            GestureDetector(
+              onTap: () => _showSleepTimerDialog(sleepTimer),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      sleepTimer.isActive
+                          ? Icons.bedtime_rounded
+                          : Icons.bedtime_outlined,
+                      color: sleepTimer.isActive ? Colors.white : _silverDim,
+                      size: 22,
+                    ),
+                    if (sleepTimer.isActive)
+                      Positioned(
+                        bottom: -2,
+                        right: -8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _formatRemaining(sleepTimer.remaining),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ],
-                    )
-                  : const Icon(Icons.bedtime_outlined,
-                      color: _silverDim, size: 22),
-              onPressed: () => _showSleepTimerDialog(sleepTimer),
+                      ),
+                  ],
+                ),
+              ),
             ),
             // Repeat
             IconButton(

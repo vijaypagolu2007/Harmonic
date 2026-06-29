@@ -7,17 +7,19 @@ import '../../../domain/entities/song.dart';
 import '../../../domain/providers/music_provider.dart';
 import '../../../domain/providers/theme_provider.dart';
 import '../../../domain/providers/audio_provider.dart';
+import '../../../domain/providers/playlist_provider.dart';
+import '../../../data/repositories/playlist_repository.dart';
 import '../../widgets/liquid_glass/liquid_glass_container.dart';
-import '../../widgets/song_options_sheet.dart';
 import '../profile/profile_screen.dart';
+import '../playlist/playlist_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final songs = ref.watch(allSongsProvider);
     final recentlyPlayed = ref.watch(recentlyPlayedProvider);
+    final playlists = ref.watch(playlistNotifierProvider);
     final dynamicTheme = ref.watch(dynamicThemeProvider);
 
     return Scaffold(
@@ -48,34 +50,12 @@ class HomeScreen extends ConsumerWidget {
             child: _buildHorizontalCarousel(recentlyPlayed, dynamicTheme, ref),
           ),
 
-          // All Songs header
+          // Playlists section
           SliverToBoxAdapter(
-            child: _buildSectionLabel('All Songs', dynamicTheme),
+            child: _buildSectionLabel('Playlists', dynamicTheme),
           ),
-
-          // Song list
-          songs.when(
-            data: (list) => SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (ctx, i) => _SongTile(
-                  song: list[i],
-                  index: i,
-                  theme: dynamicTheme,
-                  onTap: () => _play(ref, list, i),
-                ),
-                childCount: list.length,
-              ),
-            ),
-            loading: () => const SliverFillRemaining(
-              child: Center(
-                  child: CircularProgressIndicator(color: Colors.white54)),
-            ),
-            error: (e, _) => SliverFillRemaining(
-              child: Center(
-                child: Text('Error: $e',
-                    style: const TextStyle(color: Colors.white54)),
-              ),
-            ),
+          SliverToBoxAdapter(
+            child: _buildPlaylistsSection(playlists, dynamicTheme, context, ref),
           ),
 
           // Bottom spacing for nav bar + mini player
@@ -195,6 +175,96 @@ class HomeScreen extends ConsumerWidget {
     if (handler == null) return;
     handler.setPlaylist(songs.map((s) => s.toMediaItem()).toList(), index);
     handler.play();
+  }
+
+  Widget _buildPlaylistsSection(
+    AsyncValue<List<Playlist>> playlistsAsync,
+    DynamicTheme theme,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return playlistsAsync.when(
+      data: (playlists) {
+        if (playlists.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            child: LiquidGlassContainer(
+              borderRadius: 16,
+              glassOpacity: 0.07,
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Text(
+                  'No playlists yet — create one in Library!',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              childAspectRatio: 1.1,
+            ),
+            itemCount: playlists.length,
+            itemBuilder: (ctx, i) {
+              final playlist = playlists[i];
+              return GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PlaylistScreen(playlist: playlist),
+                  ),
+                ),
+                child: LiquidGlassContainer(
+                  borderRadius: 18,
+                  glassOpacity: 0.1,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.queue_music_rounded,
+                          size: 42, color: Colors.white70),
+                      const SizedBox(height: 10),
+                      Text(
+                        playlist.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${playlist.songIds.length} songs',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ).animate().fadeIn(delay: (i * 50).ms).slideY(begin: 0.08);
+            },
+          ),
+        );
+      },
+      loading: () => const Center(
+          child: CircularProgressIndicator(color: Colors.white54)),
+      error: (_, __) => const SizedBox.shrink(),
+    );
   }
 }
 
