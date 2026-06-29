@@ -67,6 +67,13 @@ class RecentlyPlayedNotifier extends StateNotifier<AsyncValue<List<Song>>> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_key, _historyIds);
   }
+
+  Future<void> clear() async {
+    _historyIds.clear();
+    state = const AsyncValue.data([]);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
+  }
 }
 
 final recentlyPlayedProvider =
