@@ -14,6 +14,7 @@ import '../../../domain/providers/music_provider.dart';
 import '../../../domain/providers/theme_provider.dart';
 import '../../widgets/liquid_glass/liquid_glass_container.dart';
 import '../../widgets/liquid_glass/liquid_glass_button.dart';
+import '../../widgets/song_options_sheet.dart';
 import '../lyrics/lyrics_screen.dart';
 import '../queue/queue_screen.dart';
 
@@ -68,7 +69,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
           SafeArea(
             child: Column(
               children: [
-                _buildTopBar(),
+                _buildTopBar(song),
                 Expanded(flex: 5, child: _buildArtwork(song)),
                 _buildSongInfo(song),
                 _buildProgressBar(
@@ -127,7 +128,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(Song? song) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: Row(
@@ -152,7 +153,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
           _SilverIconBtn(
             icon: Icons.more_horiz_rounded,
             size: 24,
-            onTap: () {},
+            onTap: () {
+              if (song != null) {
+                showSongOptionsSheet(context, song);
+              }
+            },
           ),
         ],
       ),
@@ -242,7 +247,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                 const SizedBox(height: 4),
                 Text(
                   song?.displayArtist ?? '—',
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: _silverDim,
                     fontSize: 15,
                     fontWeight: FontWeight.w400,
@@ -315,7 +320,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                 children: [
                   Text(
                     position.formatted,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: _silverDim,
                       fontSize: 11,
                       fontFamily: AppTheme.fontMono,
@@ -323,7 +328,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                   ),
                   Text(
                     duration.formatted,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: _silverDim,
                       fontSize: 11,
                       fontFamily: AppTheme.fontMono,
@@ -455,13 +460,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
             ),
             // Queue
             IconButton(
-              icon: Icon(Icons.queue_music_rounded,
+              icon: const Icon(Icons.queue_music_rounded,
                   color: _silverDim, size: 22),
               onPressed: _showQueueSheet,
             ),
             // Lyrics
             IconButton(
-              icon: Icon(Icons.lyrics_rounded,
+              icon: const Icon(Icons.lyrics_rounded,
                   color: _silverDim, size: 22),
               onPressed: _showLyricsSheet,
             ),

@@ -170,6 +170,12 @@ class _QueueContent extends ConsumerWidget {
               padding: EdgeInsets.only(
                   bottom: fullPage ? 160 : 16), // space for mini player
               itemCount: songCount,
+              proxyDecorator: (child, index, animation) {
+                return Material(
+                  type: MaterialType.transparency,
+                  child: child,
+                );
+              },
               onReorder: (oldIndex, newIndex) {
                 // Let the handler figure out the index adjustment to keep it simple!
                 // Wait, moveQueueItem already adjusts newIndex internally if we pass the original ones?
@@ -221,8 +227,10 @@ class _QueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: SongArtwork(
@@ -252,6 +260,7 @@ class _QueueTile extends StatelessWidget {
         child: Icon(Icons.drag_handle_rounded, color: theme.textTertiary),
       ),
       onTap: onTap,
+      ),
     );
   }
 }

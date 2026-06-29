@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/song.dart';
 import '../../../domain/providers/audio_provider.dart';
 import '../../../domain/providers/theme_provider.dart';

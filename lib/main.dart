@@ -38,7 +38,7 @@ class MyApp extends ConsumerWidget {
     final adaptiveTheme = ref.watch(adaptiveThemeProvider);
 
     return MaterialApp(
-      title: 'Music',
+      title: 'Harmoni',
       theme: adaptiveTheme,
       debugShowCheckedModeBanner: false,
       home: const AppShell(),

@@ -8,6 +8,8 @@ import '../../../domain/providers/music_provider.dart';
 import '../../../domain/providers/theme_provider.dart';
 import '../../../domain/providers/audio_provider.dart';
 import '../../widgets/liquid_glass/liquid_glass_container.dart';
+import '../../widgets/song_options_sheet.dart';
+import '../profile/profile_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -96,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Music',
                       style: TextStyle(
                         fontFamily: AppTheme.fontRounded,
@@ -119,13 +121,7 @@ class HomeScreen extends ConsumerWidget {
               ),
               GestureDetector(
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Profile feature coming soon!'),
-                      behavior: SnackBarBehavior.floating,
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
                 },
                 child: Container(
                   width: 44,
@@ -314,8 +310,11 @@ class _SongTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.more_vert_rounded,
-                color: Colors.white.withValues(alpha: 0.3), size: 18),
+            IconButton(
+              icon: Icon(Icons.more_vert_rounded,
+                  color: Colors.white.withValues(alpha: 0.3), size: 18),
+              onPressed: () => showSongOptionsSheet(context, song),
+            ),
           ],
         ),
       ),
